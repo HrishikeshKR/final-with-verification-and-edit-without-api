@@ -8,6 +8,8 @@ const Navbar = () => {
   const links = [
     { to: "/", label: "Home" },
     { to: "/generate", label: "Generate" },
+    { to: "/edit", label: "Edit" },
+    { to: "/verify", label: "Verify" },
   ];
 
   return (

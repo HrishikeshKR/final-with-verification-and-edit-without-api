@@ -7,18 +7,18 @@ import Navbar from "@/components/Navbar";
 const features = [
   {
     icon: ImageIcon,
-    title: "AI Image Generation",
-    description: "Create stunning images from text prompts using cutting-edge AI models.",
+    title: "AI Image Generation & Editing",
+    description: "Create or edit images based on text prompts; uploads can be transformed securely.",
   },
   {
     icon: Shield,
     title: "Invisible Authentication",
-    description: "Metadata embedded via LSB steganography — completely invisible to the eye.",
+    description: "Metadata is encrypted (AES‑256) and embedded via LSB steganography — invisible to the eye.",
   },
   {
     icon: Fingerprint,
     title: "Tamper-Resistant",
-    description: "Verification survives cropping and editing. Your provenance, preserved.",
+    description: "SHA‑256 hashing ensures any modification is detectable. Your provenance, preserved.",
   },
 ];
 

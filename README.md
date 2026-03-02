@@ -1,73 +1,52 @@
-# Welcome to your Lovable project
+# Welcome to your project
 
 ## Project info
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
-
-## How can I edit this code?
-
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+This repository contains a Vite + React project. To run it locally, ensure you have Node.js and npm installed.
 
 Follow these steps:
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
 git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
 cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+## Security enhancements
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+- Metadata is encrypted using AES-256‑GCM and embedded with steganography.
+- SHA-256 hash of the original metadata is calculated and verified on decode to catch tampering.
+- New `/verify` page allows uploading an image and password to decrypt and validate metadata.
+- Added a Pic‑2‑Pic edit page (`/edit`) where users upload an existing image, apply a prompt‑based transformation, and embed the same encrypted metadata structure.
 
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
+## Technologies
 
 - Vite
 - TypeScript
 - React
-- shadcn-ui
 - Tailwind CSS
 
-## How can I deploy this project?
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## Image Generation (Randomized)
 
-## Can I connect a custom domain to my Lovable project?
+The original version of this project relied on the Hugging Face Inference API to
+produce images from user prompts. That dependency has been removed; pressing the
+**Generate Image** button now creates a random coloured canvas in the browser.
+All user inputs (name, prompt and password) are now mandatory – the form will not
+submit unless every field is filled in. The prompt value is stored with the
+metadata but is otherwise ignored by the random generator.
 
-Yes, you can!
+This simplifies the setup—there is no longer any requirement for API tokens or
+proxy configuration, and the site will work out-of-the-box with `npm run dev`.
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## Deployment
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+- Deploy this site using your preferred hosting provider (Vercel, Netlify, or your own server.
+
+  **Note:** the Hugging Face API token should never be exposed client-side. In production you must use a
+  server-side proxy or function (e.g. Netlify functions, Vercel serverless, or your own backend) to forward
+  requests and attach the `Authorization` header. See the Vite proxy configuration in `vite.config.ts` for a
+  development example.
+
+For custom domain and deployment instructions, refer to your hosting provider's documentation.

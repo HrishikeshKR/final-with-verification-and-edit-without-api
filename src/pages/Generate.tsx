@@ -1,28 +1,37 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Download, Loader2, User, Type } from "lucide-react";
+import { Sparkles, Download, Loader2, User, Type, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Navbar from "@/components/Navbar";
 import {
   encodeMetadata,
-  loadImageUrlToCanvas,
+  loadImageToCanvas,
   type ImageMetadata,
 } from "@/lib/steganography";
+import { generateImageFromPrompt } from "@/lib/imageGeneration";
 import { toast } from "@/components/ui/sonner";
 
 const Generate = () => {
   const [userName, setUserName] = useState("");
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
+  const [generationStatus, setGenerationStatus] = useState<string>("");
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [metadata, setMetadata] = useState<ImageMetadata | null>(null);
+  const [password, setPassword] = useState("");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const handleGenerate = async () => {
+    // all fields are mandatory
     if (!userName.trim() || !prompt.trim()) {
-      toast.error("Please fill in both fields.");
+      toast.error("Please fill in all fields.");
+      return;
+    }
+
+    if (!password) {
+      toast.error("Please provide an encryption password.");
       return;
     }
 
@@ -31,74 +40,30 @@ const Generate = () => {
     setMetadata(null);
 
     try {
-      // Use a placeholder image generation approach
-      // Generate a colorful abstract image on canvas based on the prompt
-      const canvas = document.createElement("canvas");
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext("2d")!;
-
-      // Create a generative art piece based on prompt hash
-      const hash = Array.from(prompt).reduce((a, c) => a + c.charCodeAt(0), 0);
-      const hue1 = hash % 360;
-      const hue2 = (hash * 7) % 360;
-      const hue3 = (hash * 13) % 360;
-
-      // Background gradient
-      const grad = ctx.createLinearGradient(0, 0, 512, 512);
-      grad.addColorStop(0, `hsl(${hue1}, 60%, 85%)`);
-      grad.addColorStop(0.5, `hsl(${hue2}, 50%, 90%)`);
-      grad.addColorStop(1, `hsl(${hue3}, 65%, 80%)`);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 512);
-
-      // Draw generative shapes
-      for (let i = 0; i < 20; i++) {
-        const x = ((hash * (i + 1) * 37) % 512);
-        const y = ((hash * (i + 1) * 53) % 512);
-        const r = 20 + ((hash * (i + 1)) % 60);
-        const hue = (hue1 + i * 18) % 360;
-
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = `hsla(${hue}, 70%, 70%, 0.4)`;
-        ctx.fill();
-      }
-
-      // Add flowing curves
-      for (let j = 0; j < 5; j++) {
-        ctx.beginPath();
-        ctx.strokeStyle = `hsla(${(hue2 + j * 40) % 360}, 60%, 60%, 0.3)`;
-        ctx.lineWidth = 2 + (j % 3);
-        const startY = ((hash * (j + 3)) % 400) + 50;
-        ctx.moveTo(0, startY);
-        for (let x = 0; x <= 512; x += 10) {
-          const y = startY + Math.sin((x + j * 50) / (40 + j * 10)) * (30 + j * 15);
-          ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-
-      // Prompt text overlay
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
-      ctx.fillRect(20, 440, 472, 52);
-      ctx.fillStyle = `hsl(${hue1}, 40%, 30%)`;
-      ctx.font = "14px 'Space Grotesk', sans-serif";
-      ctx.fillText(`"${prompt.slice(0, 60)}${prompt.length > 60 ? '…' : ''}"`, 32, 465);
-      ctx.font = "11px 'Inter', sans-serif";
-      ctx.fillStyle = `hsl(${hue1}, 20%, 50%)`;
-      ctx.fillText(`by ${userName}`, 32, 482);
-
-      // Now embed metadata via steganography
+      setGenerationStatus("🎨 Creating a random canvas...");
+      
+      // Create a random image (prompt is ignored) and return as blob
+      const imageBlob = await generateImageFromPrompt(prompt.trim());
+      setGenerationStatus("🔐 Encrypting and embedding metadata...");
+      
+      // Load the generated image onto canvas
+      const canvas = await loadImageToCanvas(imageBlob);
+      
       const meta: ImageMetadata = {
         userName: userName.trim(),
         prompt: prompt.trim(),
-        aiModel: "AuthenAI Generative Canvas v1",
+        aiModel: "Random canvas generator",
         timestamp: new Date().toISOString(),
       };
 
-      encodeMetadata(canvas, meta);
+      // Encrypt and embed metadata
+      if (!password) {
+        throw new Error("Encryption password is required");
+      }
+
+      await encodeMetadata(canvas, meta, password);
       setMetadata(meta);
+      setGenerationStatus("💾 Processing image...");
 
       // Convert canvas to blob URL
       canvas.toBlob((blob) => {
@@ -106,13 +71,15 @@ const Generate = () => {
           const url = URL.createObjectURL(blob);
           setResultUrl(url);
           canvasRef.current = canvas;
+          setGenerationStatus("");
+          toast.success("✅ Image generated and authenticated!");
         }
       }, "image/png");
-
-      toast.success("Image generated with embedded metadata!");
     } catch (err) {
       console.error(err);
-      toast.error("Something went wrong generating the image.");
+      const errorMessage = err instanceof Error ? err.message : "Unknown error";
+        // generic error message - nothing special to report anymore
+        toast.error(`Failed to generate image: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
@@ -146,30 +113,50 @@ const Generate = () => {
 
             {/* Form */}
             <div className="glass-card rounded-2xl p-8 space-y-6 mb-8">
-              <div className="space-y-2">
+                      <div className="space-y-2">
                 <Label htmlFor="name" className="flex items-center gap-2 text-sm font-medium">
-                  <User className="w-4 h-4 text-primary" /> Your Name
+                  <User className="w-4 h-4 text-primary" /> Your Name *
                 </Label>
                 <Input
                   id="name"
                   placeholder="John Doe"
                   value={userName}
                   onChange={(e) => setUserName(e.target.value)}
+                  required
                   className="rounded-xl bg-background/50"
                 />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="prompt" className="flex items-center gap-2 text-sm font-medium">
-                  <Type className="w-4 h-4 text-primary" /> Text Prompt
+                  <Type className="w-4 h-4 text-primary" /> Text Prompt *
                 </Label>
                 <Input
                   id="prompt"
                   placeholder="A serene mountain landscape at sunset..."
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
+                  required
                   className="rounded-xl bg-background/50"
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="password" className="flex items-center gap-2 text-sm font-medium">
+                  <Shield className="w-4 h-4 text-primary" /> Encryption Password *
+                </Label>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="Choose a passphrase"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="rounded-xl bg-background/50"
+                />
+                <p className="text-xs text-muted-foreground">
+                  You will need the same password to verify or decrypt the metadata later.
+                </p>
               </div>
 
               <Button
@@ -190,6 +177,55 @@ const Generate = () => {
                 )}
               </Button>
             </div>
+
+            {/* Loading Overlay */}
+            <AnimatePresence>
+              {loading && generationStatus && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50"
+                >
+                  <motion.div
+                    initial={{ scale: 0.95, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.95, opacity: 0 }}
+                    className="glass-card rounded-2xl p-12 max-w-md w-full mx-4 text-center space-y-6"
+                  >
+                    <div className="flex justify-center">
+                      <div className="relative w-16 h-16">
+                        <motion.div
+                          animate={{ rotate: 360 }}
+                          transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                          className="absolute inset-0 rounded-full border-4 border-transparent border-t-primary border-r-primary"
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <Sparkles className="w-8 h-8 text-primary" />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-lg font-semibold text-foreground">
+                        {generationStatus}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        This typically takes 30-60 seconds. Please wait...
+                      </p>
+                    </div>
+                    <div className="pt-4">
+                      <div className="w-full bg-secondary/50 rounded-full h-2 overflow-hidden">
+                        <motion.div
+                          animate={{ width: ["0%", "100%"] }}
+                          transition={{ duration: 45, ease: "easeInOut", repeat: Infinity }}
+                          className="h-full gradient-bg"
+                        />
+                      </div>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Result */}
             <AnimatePresence>
